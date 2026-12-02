@@ -1,7 +1,15 @@
 {
-  "generatedAt": "2026-11-25",
+  "generatedAt": "2026-12-02",
   "censusLatestMonth": "2026-09",
   "ytdLabel": "Jan–Sep 2026",
+  "years": [
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+  ],
+  "latestYear": 2025,
   "comtradeYear": 2024,
   "commodities": [
     {
@@ -10,7 +18,7 @@
       "sector": "Grains & Oilseeds",
       "cooperator": "U.S. Soybean Export Council",
       "hsLabel": "HS 1201",
-      "total2025": 16230822723,
+      "totalLatest": 16230822723,
       "yoyPct": -34.1,
       "topDestination": "China"
     },
@@ -20,7 +28,7 @@
       "sector": "Grains & Oilseeds",
       "cooperator": "U.S. Soybean Export Council",
       "hsLabel": "HS 2304",
-      "total2025": 4828985106,
+      "totalLatest": 4828985106,
       "yoyPct": -3.9,
       "topDestination": "Mexico"
     },
@@ -30,7 +38,7 @@
       "sector": "Grains & Oilseeds",
       "cooperator": "U.S. Grains Council",
       "hsLabel": "HS 1005",
-      "total2025": 18966424727,
+      "totalLatest": 18966424727,
       "yoyPct": 34.2,
       "topDestination": "Mexico"
     },
@@ -40,7 +48,7 @@
       "sector": "Grains & Oilseeds",
       "cooperator": "U.S. Grains Council",
       "hsLabel": "HS 230330",
-      "total2025": 2749905756,
+      "totalLatest": 2749905756,
       "yoyPct": -12.1,
       "topDestination": "Mexico"
     },
@@ -50,7 +58,7 @@
       "sector": "Grains & Oilseeds",
       "cooperator": "U.S. Wheat Associates",
       "hsLabel": "HS 1001",
-      "total2025": 6358036528,
+      "totalLatest": 6358036528,
       "yoyPct": 7.7,
       "topDestination": "Mexico"
     },
@@ -60,7 +68,7 @@
       "sector": "Grains & Oilseeds",
       "cooperator": "USA Rice",
       "hsLabel": "HS 1006",
-      "total2025": 1911220805,
+      "totalLatest": 1911220805,
       "yoyPct": -22.5,
       "topDestination": "Japan"
     },
@@ -70,7 +78,7 @@
       "sector": "Grains & Oilseeds",
       "cooperator": "USA Dry Pea & Lentil Council",
       "hsLabel": "HS 0713",
-      "total2025": 979062136,
+      "totalLatest": 979062136,
       "yoyPct": -29.6,
       "topDestination": "Mexico"
     },
@@ -80,7 +88,7 @@
       "sector": "Meat, Dairy & Livestock",
       "cooperator": "U.S. Meat Export Federation",
       "hsLabel": "HS 0201 + 0202",
-      "total2025": 8028004522,
+      "totalLatest": 8028004522,
       "yoyPct": -12.1,
       "topDestination": "South Korea"
     },
@@ -90,7 +98,7 @@
       "sector": "Meat, Dairy & Livestock",
       "cooperator": "U.S. Meat Export Federation / National Pork Board",
       "hsLabel": "HS 0203",
-      "total2025": 6378061770,
+      "totalLatest": 6378061770,
       "yoyPct": -2.6,
       "topDestination": "Mexico"
     },
@@ -100,7 +108,7 @@
       "sector": "Meat, Dairy & Livestock",
       "cooperator": "USA Poultry & Egg Export Council",
       "hsLabel": "HS 0207",
-      "total2025": 4742823749,
+      "totalLatest": 4742823749,
       "yoyPct": 0.1,
       "topDestination": "Mexico"
     },
@@ -110,7 +118,7 @@
       "sector": "Meat, Dairy & Livestock",
       "cooperator": "U.S. Dairy Export Council",
       "hsLabel": "HS 0402, 0404–0406",
-      "total2025": 6632037579,
+      "totalLatest": 6632037579,
       "yoyPct": 15.6,
       "topDestination": "Mexico"
     },
@@ -120,7 +128,7 @@
       "sector": "Meat, Dairy & Livestock",
       "cooperator": "U.S. Dairy Export Council",
       "hsLabel": "HS 0406",
-      "total2025": 2995226838,
+      "totalLatest": 2995226838,
       "yoyPct": 21.3,
       "topDestination": "Mexico"
     },
@@ -130,7 +138,7 @@
       "sector": "Meat, Dairy & Livestock",
       "cooperator": "U.S. Livestock Genetics Export",
       "hsLabel": "HS 051110",
-      "total2025": 255825848,
+      "totalLatest": 255825848,
       "yoyPct": -3.9,
       "topDestination": "Brazil"
     },
@@ -140,7 +148,7 @@
       "sector": "Tree Nuts & Produce",
       "cooperator": "Almond Board of California",
       "hsLabel": "HS 080211 + 080212",
-      "total2025": 6078875072,
+      "totalLatest": 6078875072,
       "yoyPct": 26.2,
       "topDestination": "India"
     },
@@ -150,7 +158,7 @@
       "sector": "Tree Nuts & Produce",
       "cooperator": "American Pistachio Growers",
       "hsLabel": "HS 080251 + 080252",
-      "total2025": 2579339231,
+      "totalLatest": 2579339231,
       "yoyPct": 2.7,
       "topDestination": "Vietnam"
     },
@@ -160,7 +168,7 @@
       "sector": "Tree Nuts & Produce",
       "cooperator": "California Walnut Commission",
       "hsLabel": "HS 080231 + 080232",
-      "total2025": 1289221772,
+      "totalLatest": 1289221772,
       "yoyPct": 17.6,
       "topDestination": "Netherlands"
     },
@@ -170,7 +178,7 @@
       "sector": "Tree Nuts & Produce",
       "cooperator": "American Peanut Council",
       "hsLabel": "HS 1202",
-      "total2025": 513879526,
+      "totalLatest": 513879526,
       "yoyPct": -19.3,
       "topDestination": "Mexico"
     },
@@ -180,7 +188,7 @@
       "sector": "Tree Nuts & Produce",
       "cooperator": "USApple / Pear Bureau Northwest",
       "hsLabel": "HS 0808",
-      "total2025": 1208379482,
+      "totalLatest": 1208379482,
       "yoyPct": -1.5,
       "topDestination": "Mexico"
     },
@@ -190,7 +198,7 @@
       "sector": "Tree Nuts & Produce",
       "cooperator": "Potatoes USA",
       "hsLabel": "HS 200410",
-      "total2025": 1447045988,
+      "totalLatest": 1447045988,
       "yoyPct": -6.3,
       "topDestination": "Japan"
     },
@@ -200,8 +208,18 @@
       "sector": "Tree Nuts & Produce",
       "cooperator": "U.S. Highbush Blueberry Council / CMC",
       "hsLabel": "HS 081040",
-      "total2025": 407579473,
+      "totalLatest": 407579473,
       "yoyPct": 1.7,
+      "topDestination": "Canada"
+    },
+    {
+      "id": "blueberries",
+      "name": "Blueberries (Fresh, Frozen & Dried)",
+      "sector": "Tree Nuts & Produce",
+      "cooperator": "North American Blueberry Council",
+      "hsLabel": "Schedule B, 5 codes",
+      "totalLatest": 454093096,
+      "yoyPct": -3,
       "topDestination": "Canada"
     },
     {
@@ -210,7 +228,7 @@
       "sector": "Specialty, Fiber & Wood",
       "cooperator": "Cotton Council International",
       "hsLabel": "HS 5201",
-      "total2025": 4818371775,
+      "totalLatest": 4818371775,
       "yoyPct": -3.1,
       "topDestination": "Vietnam"
     },
@@ -220,7 +238,7 @@
       "sector": "Specialty, Fiber & Wood",
       "cooperator": "Wine Institute",
       "hsLabel": "HS 2204",
-      "total2025": 844610096,
+      "totalLatest": 844610096,
       "yoyPct": -34,
       "topDestination": "United Kingdom"
     },
@@ -230,7 +248,7 @@
       "sector": "Specialty, Fiber & Wood",
       "cooperator": "Pet Food Institute",
       "hsLabel": "HS 230910",
-      "total2025": 2459428089,
+      "totalLatest": 2459428089,
       "yoyPct": -3.7,
       "topDestination": "Canada"
     },
@@ -240,7 +258,7 @@
       "sector": "Specialty, Fiber & Wood",
       "cooperator": "American Hardwood Export Council / SFPA",
       "hsLabel": "HS 4407",
-      "total2025": 2535086800,
+      "totalLatest": 2535086800,
       "yoyPct": -6.7,
       "topDestination": "China"
     }
