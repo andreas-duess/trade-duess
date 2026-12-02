@@ -1,5 +1,6 @@
 /**
- * Curated USAEDC cooperator commodity presets mapped to official HS4 / HS6 codes.
+ * Curated USAEDC cooperator commodity presets mapped to official HS4 / HS6 codes
+ * (or 10-digit Schedule B codes, with `products` naming each one).
  * Each preset can be linked directly via https://trade.duess.com/?commodity=<id>
  */
 
@@ -188,6 +189,27 @@ export const COMMODITY_PRESETS = [
     hsCodes: ['081040'],
     hsLabel: 'HS 081040',
     note: 'Fresh cranberries, bilberries, and blueberries.',
+  },
+  {
+    // 10-digit Schedule B codes, asked for by the North American Blueberry Council (Dec 2026).
+    // World import data stops at 6 digits, so the untapped-markets view uses HS 081040.
+    id: 'blueberries',
+    name: 'Blueberries (Fresh, Frozen & Dried)',
+    sector: 'Tree Nuts & Produce',
+    cooperator: 'North American Blueberry Council',
+    hsCodes: ['0810400029', '0810400026', '0810400024', '0811902028', '0813402020'],
+    hsLabel: 'Schedule B, 5 codes',
+    note: 'Cultivated blueberries (fresh, organic fresh, frozen and dried) and fresh wild blueberries.',
+    products: [
+      { code: '0810400029', label: 'Fresh cultivated blueberries' },
+      { code: '0810400026', label: 'Fresh organic cultivated blueberries' },
+      { code: '0810400024', label: 'Fresh wild blueberries' },
+      { code: '0811902028', label: 'Frozen cultivated blueberries' },
+      { code: '0813402020', label: 'Dried cultivated blueberries' },
+    ],
+    whitespaceHsCodes: ['081040'],
+    whitespaceHsLabel: 'HS 081040',
+    whitespaceNote: 'World import data stops at 6 digits. This view uses HS 081040, which counts fresh blueberries and cranberries together and leaves out frozen and dried blueberries.',
   },
 
   // Specialty, Fiber & Wood

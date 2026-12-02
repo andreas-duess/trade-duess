@@ -28,7 +28,7 @@ const HERO_FAQS = [
   },
   {
     q: 'Can I add another commodity or HS code?',
-    a: 'The tool currently covers 24 curated USAEDC cooperator commodity baskets. If your organization tracks a different HS4 or HS6 code, email andreas@duess.com and I will add it.',
+    a: 'The tool currently covers 25 curated USAEDC cooperator commodity baskets. If your organization tracks a different HS4 or HS6 code, email andreas@duess.com and I will add it.',
   },
 ];
 
@@ -249,6 +249,45 @@ function renderScorecardTab(data) {
       <div class="chart-frame" id="trend-chart-container">${chartSvg}</div>
     </div>
 
+    ${
+      data.products?.length && !activeDest
+        ? `
+    <div class="section-block">
+      <div class="block-head">
+        <div>
+          <h3>Exports by Product</h3>
+          <p class="block-sub">Each Schedule B code in this basket, all destinations.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Schedule B</th>
+              <th>Product</th>
+              ${years.map((y) => `<th class="num">${y}</th>`).join('')}
+              <th class="num">${esc(data.ytdLabel)}</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${data.products
+              .map(
+                (p) => `
+                <tr>
+                  <td class="rank-cell">${esc(p.code)}</td>
+                  <td class="country-name">${esc(p.label)}</td>
+                  ${years.map((y) => `<td class="num">${esc(formatMoney(p.byYear?.[y] || 0))}</td>`).join('')}
+                  <td class="num">${esc(formatMoney(p.ytdCurr || 0))}</td>
+                </tr>`
+              )
+              .join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`
+        : ''
+    }
+
     <div class="two-col">
       <div>
         <div class="block-head">
@@ -353,11 +392,12 @@ function renderWhitespaceTab(data) {
     <div class="commodity-head">
       <div>
         <div class="commodity-meta">
-          <span class="hs-badge">${esc(data.hsLabel)}</span>
+          <span class="hs-badge">${esc(data.whitespaceHsLabel || data.hsLabel)}</span>
           <span class="coop-label">UN ComTrade Global Imports (${ws?.year || 2024})</span>
         </div>
         <h2 class="commodity-title">Untapped Import Markets: ${esc(data.name)}</h2>
         <p class="commodity-note">Every bubble is an importing country. Amber bubbles in the shaded lower-right zone are large or growing import markets where current U.S. share is at or below ${state.maxUsShare}% (subject to tariffs or access rules).</p>
+        ${data.whitespaceNote ? `<p class="commodity-note">${esc(data.whitespaceNote)}</p>` : ''}
       </div>
       <div class="head-actions">
         <button type="button" class="btn btn-ink" data-action="copy-whitespace">
@@ -623,7 +663,7 @@ function render() {
             </details>
             <details class="faq-item">
               <summary>What commodities are included in the U.S. Ag Export Scorecard?</summary>
-              <p>The scorecard covers 24 curated USAEDC cooperator commodity baskets across tree nuts, meat and livestock, dairy, grains and oilseeds, specialty crops, wine, pet food, cotton, pulses, peanuts, genetics, and forestry products. Email <a href="mailto:andreas@duess.com">andreas@duess.com</a> to request an additional HS4 or HS6 basket.</p>
+              <p>The scorecard covers 25 curated USAEDC cooperator commodity baskets across tree nuts, meat and livestock, dairy, grains and oilseeds, specialty crops, wine, pet food, cotton, pulses, peanuts, genetics, and forestry products. Email <a href="mailto:andreas@duess.com">andreas@duess.com</a> to request an additional HS4 or HS6 basket.</p>
             </details>
             <details class="faq-item">
               <summary>What does the Untapped Markets tab show?</summary>

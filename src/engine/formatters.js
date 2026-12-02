@@ -94,6 +94,15 @@ export function buildScorecardTsv(data, { destination = null, limit = 10 } = {})
       ].join('\t')
     );
   });
+  if (data.products?.length) {
+    lines.push('');
+    lines.push(`Schedule B\tProduct\t${data.years.join('\t')}\t${data.ytdLabel}`);
+    for (const p of data.products) {
+      lines.push(
+        [p.code, p.label, ...data.years.map((y) => formatMoney(p.byYear?.[y] || 0, { compact: false })), formatMoney(p.ytdCurr || 0, { compact: false })].join('\t')
+      );
+    }
+  }
   lines.push('');
   lines.push(`Total ${latest} U.S. Exports:\t${formatMoney(data.summary.totalLatest, { compact: false })}`);
   lines.push('Source: U.S. Census Bureau International Trade (via trade.duess.com)');
@@ -102,7 +111,7 @@ export function buildScorecardTsv(data, { destination = null, limit = 10 } = {})
 
 export function buildWhitespaceTsv(data, markets) {
   const lines = [];
-  lines.push(`${data.name} (${data.hsLabel}) — Global Export Whitespace Markets (2024)`);
+  lines.push(`${data.name} (${data.whitespaceHsLabel || data.hsLabel}) — Global Export Whitespace Markets (2024)`);
   lines.push('Rank\tImporting Market\tTotal 2024 Imports (USD)\tU.S. Exports (USD)\tU.S. Share\t4-Yr Market Growth (2020-24)');
   markets.slice(0, 15).forEach((m, idx) => {
     lines.push(

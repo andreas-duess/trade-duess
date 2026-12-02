@@ -209,7 +209,7 @@ function cleanComTradeName(name) {
 }
 
 async function fetchComTradeForPreset(preset, comtradeKey, reporterMap) {
-  const cmdParam = preset.hsCodes.join(',');
+  const cmdParam = (preset.whitespaceHsCodes || preset.hsCodes).join(',');
   const headers = { 'Ocp-Apim-Subscription-Key': comtradeKey };
 
   // 1. World imports by every country (2020 and 2024)
@@ -318,9 +318,12 @@ async function buildPreset(preset, censusKey, comtradeKey, reporterMap) {
 
   const countriesMap = new Map(); // ctyCode -> { code, name, byYear: {year: value}, ytdPrev, ytdCurr }
   const districtsMap = new Map(); // distCode -> { code, name, valueLatest }
+  const byCode = new Map(); // hsCode -> { byYear, ytdPrev, ytdCurr }, for presets that list `products`
 
   for (const hsCode of preset.hsCodes) {
     const { countryResults, districtRows } = await fetchCensusForHsCode(hsCode, censusKey);
+    const codeTotals = { byYear: Object.fromEntries(YEARS.map((y) => [String(y), 0])), ytdPrev: 0, ytdCurr: 0 };
+    byCode.set(hsCode, codeTotals);
 
     for (const { key, rows } of countryResults) {
       for (const row of rows) {
@@ -329,9 +332,9 @@ async function buildPreset(preset, censusKey, comtradeKey, reporterMap) {
         if (!val) continue;
 
         if (ctyCode === '-') {
-          if (key === 'ytdPrev') totalYtdPrev += val;
-          else if (key === 'ytdCurr') totalYtdCurr += val;
-          else totalsByYear[key] += val;
+          if (key === 'ytdPrev') { totalYtdPrev += val; codeTotals.ytdPrev += val; }
+          else if (key === 'ytdCurr') { totalYtdCurr += val; codeTotals.ytdCurr += val; }
+          else { totalsByYear[key] += val; codeTotals.byYear[key] += val; }
           continue;
         }
 
@@ -432,6 +435,7 @@ async function buildPreset(preset, censusKey, comtradeKey, reporterMap) {
       topDistrict: districts[0]?.name || null,
     },
     totalsByYear,
+    ...(preset.products ? { products: preset.products.map((p) => ({ ...p, ...byCode.get(p.code) })) } : {}),
     destinations,
     districts,
     whitespace,
