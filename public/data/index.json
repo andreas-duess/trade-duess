@@ -261,6 +261,16 @@
       "totalLatest": 2535086800,
       "yoyPct": -6.7,
       "topDestination": "China"
+    },
+    {
+      "id": "ginseng",
+      "name": "Ginseng Roots",
+      "sector": "Specialty, Fiber & Wood",
+      "cooperator": "Ginseng Board of Wisconsin",
+      "hsLabel": "HS 121120",
+      "totalLatest": 36886278,
+      "yoyPct": -6.6,
+      "topDestination": "China"
     }
   ]
 }
