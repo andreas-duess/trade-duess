@@ -55,8 +55,10 @@ export const COMMODITY_PRESETS = [
     note: 'Durum and non-durum wheat and meslin.',
     products: [
       { code: '100111–19', label: 'Durum wheat', codes: ['100111', '100119'] },
-      { code: '100191–99', label: 'Other wheat', codes: ['100191', '100199'] },
+      { code: '1001992015', label: 'White wheat' },
     ],
+    // Schedule B has no codes for hard red winter, hard red spring or soft red wheat
+    otherLabel: 'Red and other wheat',
   },
   {
     id: 'rice',
@@ -258,6 +260,10 @@ export const COMMODITY_PRESETS = [
     hsCodes: ['081040'],
     hsLabel: 'HS 081040',
     note: 'Fresh cranberries, bilberries, and blueberries.',
+    products: [
+      { code: '0810400024–29', label: 'Fresh blueberries', codes: ['0810400024', '0810400026', '0810400029'] },
+      { code: '0810400050', label: 'Fresh cranberries and related berries' },
+    ],
   },
   {
     // 10-digit Schedule B codes, asked for by the North American Blueberry Council (Dec 2026).
@@ -290,6 +296,12 @@ export const COMMODITY_PRESETS = [
     hsCodes: ['5201'],
     hsLabel: 'HS 5201',
     note: 'Raw cotton, not carded or combed.',
+    products: [
+      { code: '5201002030', label: 'American Pima, staple 1 1/8 inch or more' },
+      { code: '5201009000', label: 'Other cotton, staple 1 1/8 inch or more' },
+      { code: '5201001090', label: 'Cotton, staple 1 to 1 1/8 inch' },
+      { code: '5201001025', label: 'Cotton, staple under 1 inch' },
+    ],
   },
   {
     id: 'wine',

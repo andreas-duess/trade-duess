@@ -120,7 +120,7 @@ export function buildScorecardTsv(data, { destination = null, limit = 10 } = {})
 
 // 10-digit product codes are Schedule B numbers; anything shorter is an HS heading.
 export function productCodeHeader(data) {
-  return data.products?.every((p) => /^\d{10}$/.test(p.code)) ? 'Schedule B' : 'HS Code';
+  return data.products?.every((p) => /^\d{10}|^—$/.test(p.code)) ? 'Schedule B' : 'HS Code';
 }
 
 // One pasteable row for a product: code, label, each full year, YTD.
