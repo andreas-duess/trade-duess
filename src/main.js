@@ -30,7 +30,7 @@ const HERO_FAQS = [
   },
   {
     q: 'Can I add another commodity or HS code?',
-    a: 'The tool currently covers 25 curated USAEDC cooperator commodity baskets. If your organization tracks a different HS4 or HS6 code, email andreas@duess.com and I will add it.',
+    a: 'The tool currently covers 26 curated USAEDC cooperator commodity baskets. If your organization tracks a different HS4 or HS6 code, email andreas@duess.com and I will add it.',
   },
 ];
 
@@ -723,7 +723,7 @@ function render() {
             </details>
             <details class="faq-item">
               <summary>What commodities are included in the U.S. Ag Export Scorecard?</summary>
-              <p>The scorecard covers 25 curated USAEDC cooperator commodity baskets across tree nuts, meat and livestock, dairy, grains and oilseeds, specialty crops, wine, pet food, cotton, pulses, peanuts, genetics, and forestry products. Email <a href="mailto:andreas@duess.com">andreas@duess.com</a> to request an additional HS4 or HS6 basket.</p>
+              <p>The scorecard covers 26 curated USAEDC cooperator commodity baskets across tree nuts, meat and livestock, dairy, grains and oilseeds, specialty crops, wine, pet food, cotton, pulses, peanuts, genetics, and forestry products. Email <a href="mailto:andreas@duess.com">andreas@duess.com</a> to request an additional HS4 or HS6 basket.</p>
             </details>
             <details class="faq-item">
               <summary>What does the Untapped Markets tab show?</summary>

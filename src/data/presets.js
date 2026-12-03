@@ -345,4 +345,19 @@ export const COMMODITY_PRESETS = [
     ],
     otherLabel: 'Other hardwood',
   },
+  {
+    // Asked for by the Ginseng Board of Wisconsin (Dec 2026). Census has no split by state.
+    id: 'ginseng',
+    name: 'Ginseng Roots',
+    sector: 'Specialty, Fiber & Wood',
+    cooperator: 'Ginseng Board of Wisconsin',
+    hsCodes: ['121120'],
+    hsLabel: 'HS 121120',
+    note: 'Ginseng roots, cultivated and wild, fresh, dried, chilled or frozen.',
+    products: [
+      { code: '1211201020', label: 'Cultivated ginseng roots, fresh or dried' },
+      { code: '1211201090', label: 'Wild ginseng roots, fresh or dried' },
+    ],
+    otherLabel: 'Chilled or frozen ginseng roots',
+  },
 ];
