@@ -73,6 +73,11 @@ export function buildScorecardTsv(data, { destination = null, limit = 10 } = {})
       lines.push(`${yr}\t${formatMoney(destination.byYear[yr], { compact: false })}`);
     }
     lines.push(`${data.ytdLabel}\t${formatMoney(destination.ytdCurr, { compact: false })}`);
+    if (data.products?.length && destination.byCode) {
+      lines.push('');
+      lines.push(`Schedule B\tProduct\t${data.years.join('\t')}\t${data.ytdLabel}`);
+      for (const p of data.products) lines.push(productLine(data, p, destination.byCode[p.code]));
+    }
     lines.push('');
     lines.push('Source: U.S. Census Bureau International Trade (via trade.duess.com)');
     return lines.join('\n');
@@ -97,16 +102,30 @@ export function buildScorecardTsv(data, { destination = null, limit = 10 } = {})
   if (data.products?.length) {
     lines.push('');
     lines.push(`Schedule B\tProduct\t${data.years.join('\t')}\t${data.ytdLabel}`);
-    for (const p of data.products) {
-      lines.push(
-        [p.code, p.label, ...data.years.map((y) => formatMoney(p.byYear?.[y] || 0, { compact: false })), formatMoney(p.ytdCurr || 0, { compact: false })].join('\t')
-      );
+    for (const p of data.products) lines.push(productLine(data, p, p));
+    if (data.destinations.some((d) => d.byCode)) {
+      lines.push('');
+      lines.push(`Top ${limit} Destinations by Product`);
+      lines.push(`Rank\tDestination\tSchedule B\tProduct\t${data.years.join('\t')}\t${data.ytdLabel}`);
+      data.destinations.slice(0, limit).forEach((d, idx) => {
+        for (const p of data.products) lines.push(`${idx + 1}\t${d.name}\t${productLine(data, p, d.byCode?.[p.code])}`);
+      });
     }
   }
   lines.push('');
   lines.push(`Total ${latest} U.S. Exports:\t${formatMoney(data.summary.totalLatest, { compact: false })}`);
   lines.push('Source: U.S. Census Bureau International Trade (via trade.duess.com)');
   return lines.join('\n');
+}
+
+// One pasteable row for a Schedule B code: code, label, each full year, YTD.
+function productLine(data, product, values) {
+  return [
+    product.code,
+    product.label,
+    ...data.years.map((y) => formatMoney(values?.byYear?.[y] || 0, { compact: false })),
+    formatMoney(values?.ytdCurr || 0, { compact: false }),
+  ].join('\t');
 }
 
 export function buildWhitespaceTsv(data, markets) {
@@ -146,6 +165,18 @@ export function buildScorecardCsv(data) {
     d.chg5yPct ?? '',
     d.ytdCurr,
   ]);
+  return [header, ...rows].map((r) => r.map(csvCell).join(',')).join('\n');
+}
+
+/** Long-format CSV: one row per destination and Schedule B code. */
+export function buildDestinationProductCsv(data) {
+  const header = ['Rank', 'Destination', 'Schedule_B', 'Product', ...data.years.map((y) => `${y}_USD`), `YTD_${data.ytdYear}_USD`];
+  const rows = data.destinations.flatMap((d, idx) =>
+    data.products.map((p) => {
+      const v = d.byCode?.[p.code];
+      return [idx + 1, d.name, p.code, p.label, ...data.years.map((y) => v?.byYear?.[y] || 0), v?.ytdCurr || 0];
+    })
+  );
   return [header, ...rows].map((r) => r.map(csvCell).join(',')).join('\n');
 }
 

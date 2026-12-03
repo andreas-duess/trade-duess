@@ -8,6 +8,7 @@ import {
   buildScorecardTsv,
   buildWhitespaceTsv,
   buildScorecardCsv,
+  buildDestinationProductCsv,
   buildWhitespaceCsv,
 } from './engine/formatters.js';
 import { renderTrendChartSvg, renderWhitespaceSvg } from './engine/charts.js';
@@ -188,6 +189,16 @@ function renderScorecardTab(data) {
 
   const maxDistrict = Math.max(...data.districts.map((d) => d.valueLatest), 1);
 
+  // Presets that list `products` carry a per-code split, in total and per destination
+  const productRows = !data.products?.length
+    ? []
+    : !activeDest
+      ? data.products
+      : activeDest.byCode
+        ? data.products.map((p) => ({ ...p, ...activeDest.byCode[p.code] }))
+        : [];
+  const hasDestProducts = productRows.length > 0 && data.destinations.some((d) => d.byCode);
+
   return `
     <div class="commodity-head">
       <div>
@@ -250,13 +261,13 @@ function renderScorecardTab(data) {
     </div>
 
     ${
-      data.products?.length && !activeDest
+      productRows.length
         ? `
     <div class="section-block">
       <div class="block-head">
         <div>
-          <h3>Exports by Product</h3>
-          <p class="block-sub">Each Schedule B code in this basket, all destinations.</p>
+          <h3>Exports by Product${activeDest ? ` (${esc(activeDest.name)})` : ''}</h3>
+          <p class="block-sub">Each Schedule B code in this basket, ${activeDest ? `exports to ${esc(activeDest.name)}` : 'all destinations'}.</p>
         </div>
       </div>
       <div class="table-wrap">
@@ -270,7 +281,7 @@ function renderScorecardTab(data) {
             </tr>
           </thead>
           <tbody>
-            ${data.products
+            ${productRows
               .map(
                 (p) => `
                 <tr>
@@ -360,6 +371,54 @@ function renderScorecardTab(data) {
         </div>
       </div>
     </div>
+
+    ${
+      hasDestProducts && !activeDest
+        ? `
+    <div class="section-block">
+      <div class="block-head">
+        <div>
+          <h3>Top ${destLimit} Destinations by Product</h3>
+          <p class="block-sub">Each Schedule B code on its own line for every destination.</p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" data-action="download-dest-products-csv">Download CSV</button>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Destination</th>
+              <th>Schedule B</th>
+              <th>Product</th>
+              ${years.map((y) => `<th class="num">${y}</th>`).join('')}
+              <th class="num">${esc(data.ytdLabel)}</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${visibleDestinations
+              .map((d, idx) =>
+                data.products
+                  .map((p, pIdx) => {
+                    const v = d.byCode?.[p.code];
+                    return `
+                <tr${pIdx === 0 ? ' class="group-start"' : ''}>
+                  ${pIdx === 0 ? `<td class="rank-cell group-cell" rowspan="${data.products.length}">${idx + 1}</td><td class="country-name group-cell" rowspan="${data.products.length}">${esc(d.name)}</td>` : ''}
+                  <td class="rank-cell">${esc(p.code)}</td>
+                  <td>${esc(p.label)}</td>
+                  ${years.map((y) => `<td class="num">${esc(formatMoney(v?.byYear?.[y] || 0))}</td>`).join('')}
+                  <td class="num">${esc(formatMoney(v?.ytdCurr || 0))}</td>
+                </tr>`;
+                  })
+                  .join('')
+              )
+              .join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`
+        : ''
+    }
 
     <p class="source-foot">Source: U.S. Census Bureau International Trade API (${esc(data.hsLabel)}, updated ${esc(data.updatedAt)}). Values in nominal U.S. dollars (FAS basis).</p>
   `;
@@ -777,6 +836,11 @@ function bindEvents() {
   app.querySelector('[data-action="download-csv"]')?.addEventListener('click', () => {
     if (!state.data) return;
     downloadBlob(buildScorecardCsv(state.data), `us-exports-${state.data.id}-${state.data.years[0]}-${state.data.ytdYear}.csv`, 'text/csv;charset=utf-8');
+  });
+
+  app.querySelector('[data-action="download-dest-products-csv"]')?.addEventListener('click', () => {
+    if (!state.data) return;
+    downloadBlob(buildDestinationProductCsv(state.data), `us-exports-${state.data.id}-by-destination-and-product-${state.data.years[0]}-${state.data.ytdYear}.csv`, 'text/csv;charset=utf-8');
   });
 
   app.querySelector('[data-action="download-svg"]')?.addEventListener('click', () => {

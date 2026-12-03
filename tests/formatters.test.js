@@ -7,6 +7,7 @@ import {
   buildScorecardTsv,
   buildWhitespaceTsv,
   buildScorecardCsv,
+  buildDestinationProductCsv,
 } from '../src/engine/formatters.js';
 
 test('formatMoney formats billions, millions, thousands, and exact dollars cleanly', () => {
@@ -100,4 +101,56 @@ test('scorecard tables follow the years in the data after a roll-over', () => {
   assert.match(tsv, /Top 10 U\.S\. Export Destinations \(2026\)/);
   assert.match(tsv, /YoY \(2025-26\)\t5-Yr \(2022-26\)/);
   assert.match(tsv, /Total 2026 U\.S\. Exports:\t\$5,000,000,000/);
+});
+
+test('presets with products list each Schedule B code on its own line per destination', () => {
+  const split = (a, b) => ({ byYear: { '2024': a, '2025': b }, ytdPrev: 0, ytdCurr: b / 2 });
+  const sample = {
+    name: 'Blueberries',
+    hsLabel: 'Schedule B, 2 codes',
+    years: [2024, 2025],
+    latestYear: 2025,
+    ytdYear: 2026,
+    ytdLabel: 'Jan–Sep 2026',
+    summary: { totalLatest: 1_300_000 },
+    products: [
+      { code: '0810400029', label: 'Fresh cultivated blueberries', ...split(900_000, 1_000_000) },
+      { code: '0811902028', label: 'Frozen cultivated blueberries', ...split(200_000, 300_000) },
+    ],
+    destinations: [
+      {
+        name: 'Canada',
+        byYear: { '2024': 1_000_000, '2025': 1_200_000 },
+        shareLatestPct: 92.3,
+        yoyPct: 20,
+        chg5yPct: 20,
+        ytdCurr: 600_000,
+        byCode: { '0810400029': split(800_000, 950_000), '0811902028': split(200_000, 250_000) },
+      },
+      {
+        // Buys only one of the two codes
+        name: 'Japan',
+        byYear: { '2024': 100_000, '2025': 100_000 },
+        shareLatestPct: 7.7,
+        yoyPct: 0,
+        chg5yPct: 0,
+        ytdCurr: 50_000,
+        byCode: { '0810400029': split(100_000, 50_000) },
+      },
+    ],
+  };
+
+  const tsv = buildScorecardTsv(sample);
+  assert.match(tsv, /Rank\tDestination\tSchedule B\tProduct\t2024\t2025\tJan–Sep 2026/);
+  assert.match(tsv, /1\tCanada\t0810400029\tFresh cultivated blueberries\t\$800,000\t\$950,000\t\$475,000/);
+  assert.match(tsv, /2\tJapan\t0811902028\tFrozen cultivated blueberries\t\$0\t\$0\t\$0/);
+
+  const oneDest = buildScorecardTsv(sample, { destination: sample.destinations[0] });
+  assert.match(oneDest, /0811902028\tFrozen cultivated blueberries\t\$200,000\t\$250,000\t\$125,000/);
+
+  const csv = buildDestinationProductCsv(sample);
+  assert.match(csv, /^Rank,Destination,Schedule_B,Product,2024_USD,2025_USD,YTD_2026_USD\n/);
+  assert.match(csv, /1,Canada,0811902028,Frozen cultivated blueberries,200000,250000,125000/);
+  assert.match(csv, /2,Japan,0811902028,Frozen cultivated blueberries,0,0,0/);
+  assert.equal(csv.split('\n').length, 5);
 });

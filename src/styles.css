@@ -764,6 +764,15 @@ table.data-table tbody tr.is-selected {
   background: var(--amber-soft);
 }
 
+/* Grouped rows: a destination spanning one row per product */
+table.data-table td.group-cell {
+  vertical-align: top;
+}
+
+table.data-table tbody tr.group-start td {
+  border-top: 1.5px solid var(--line);
+}
+
 .rank-cell {
   font-family: var(--font-mono);
   font-size: 0.76rem;

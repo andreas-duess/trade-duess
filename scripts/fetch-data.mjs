@@ -350,6 +350,14 @@ async function buildPreset(preset, censusKey, comtradeKey, reporterMap) {
         if (key === 'ytdPrev') entry.ytdPrev += val;
         else if (key === 'ytdCurr') entry.ytdCurr += val;
         else entry.byYear[key] += val;
+        if (preset.products) {
+          // Per-code split of this destination, for the by-product destinations table
+          entry.byCode ||= {};
+          const c = (entry.byCode[hsCode] ||= { byYear: Object.fromEntries(YEARS.map((y) => [String(y), 0])), ytdPrev: 0, ytdCurr: 0 });
+          if (key === 'ytdPrev') c.ytdPrev += val;
+          else if (key === 'ytdCurr') c.ytdCurr += val;
+          else c.byYear[key] += val;
+        }
         countriesMap.set(ctyCode, entry);
       }
     }
@@ -395,6 +403,7 @@ async function buildPreset(preset, censusKey, comtradeKey, reporterMap) {
         byYear: c.byYear,
         ytdPrev: c.ytdPrev,
         ytdCurr: c.ytdCurr,
+        ...(c.byCode ? { byCode: c.byCode } : {}),
         shareLatestPct: totalLatest > 0 ? Number(((vLatest / totalLatest) * 100).toFixed(1)) : 0,
         yoyPct: vPrev > 0 ? Number((((vLatest - vPrev) / vPrev) * 100).toFixed(1)) : null,
         chg5yPct: vFirst > 0 ? Number((((vLatest - vFirst) / vFirst) * 100).toFixed(1)) : null,
@@ -466,7 +475,11 @@ async function main() {
 
   const indexList = [];
 
-  for (const preset of COMMODITY_PRESETS) {
+  // `npm run fetch-data -- <id> [<id>...]` refreshes only those shards and leaves index.json alone
+  const onlyIds = process.argv.slice(2);
+  const presets = onlyIds.length ? COMMODITY_PRESETS.filter((p) => onlyIds.includes(p.id)) : COMMODITY_PRESETS;
+
+  for (const preset of presets) {
     process.stdout.write(`Fetching ${preset.name.padEnd(32)} (${preset.hsLabel})... `);
     const data = await buildPreset(preset, censusKey, comtradeKey, reporterMap);
     await fs.writeFile(path.join(SHARDS_DIR, `${preset.id}.json`), JSON.stringify(data));
@@ -485,6 +498,11 @@ async function main() {
       yoyPct: data.summary.yoyPct,
       topDestination: data.summary.topDestination,
     });
+  }
+
+  if (onlyIds.length) {
+    console.log(`\nDone! Refreshed ${indexList.length} commodity shard(s); index.json left as is.`);
+    return;
   }
 
   const manifest = {
