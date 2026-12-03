@@ -239,6 +239,7 @@ export const COMMODITY_PRESETS = [
       { code: '080810', label: 'Apples' },
       { code: '080830', label: 'Pears' },
     ],
+    otherLabel: 'Quinces',
   },
   {
     id: 'potatoes',
@@ -304,6 +305,7 @@ export const COMMODITY_PRESETS = [
       { code: '220422', label: 'Wine in containers of 2 to 10 litres' },
       { code: '220429', label: 'Bulk wine, over 10 litres' },
     ],
+    otherLabel: 'Grape must',
   },
   {
     id: 'petfood',

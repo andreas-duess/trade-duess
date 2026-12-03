@@ -361,7 +361,7 @@ async function buildProductSplit(preset, censusKey, fetched, countriesMap, total
     const total = splitGet(totals, key);
     const residual = total - products.reduce((s, p) => s + splitGet(p, key), 0);
     if (residual < -1) console.warn(`\n  ! ${preset.id} ${key}: products exceed the basket total by $${-residual}`);
-    if (residual > total * 0.001) needsOther = true;
+    if (residual > 0) needsOther = true;
     splitAdd(other, key, Math.max(0, residual));
   }
   if (needsOther) {
