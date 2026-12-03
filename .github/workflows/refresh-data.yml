@@ -5,6 +5,11 @@ on:
     # Runs on the 10th of every month at 13:00 UTC (after U.S. Census monthly trade release)
     - cron: '0 13 10 * *'
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Fetch, test and build only. The data is kept as a download; nothing is committed or deployed.
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -34,7 +39,15 @@ jobs:
       - name: Run unit tests and build
         run: npm test && npm run build
 
+      - name: Keep the fetched data as a download (dry run)
+        if: ${{ inputs.dry_run }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: trade-data
+          path: public/data/
+
       - name: Commit updated data shards if changed
+        if: ${{ !inputs.dry_run }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -47,6 +60,7 @@ jobs:
           fi
 
       - name: Deploy to Cloudflare Pages
+        if: ${{ !inputs.dry_run }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

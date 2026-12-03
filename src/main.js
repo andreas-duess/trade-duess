@@ -9,6 +9,7 @@ import {
   buildWhitespaceTsv,
   buildScorecardCsv,
   buildDestinationProductCsv,
+  productCodeHeader,
   buildWhitespaceCsv,
 } from './engine/formatters.js';
 import { renderTrendChartSvg, renderWhitespaceSvg } from './engine/charts.js';
@@ -267,14 +268,14 @@ function renderScorecardTab(data) {
       <div class="block-head">
         <div>
           <h3>Exports by Product${activeDest ? ` (${esc(activeDest.name)})` : ''}</h3>
-          <p class="block-sub">Each Schedule B code in this basket, ${activeDest ? `exports to ${esc(activeDest.name)}` : 'all destinations'}.</p>
+          <p class="block-sub">Each product in this basket, ${activeDest ? `exports to ${esc(activeDest.name)}` : 'all destinations'}.</p>
         </div>
       </div>
       <div class="table-wrap">
         <table class="data-table">
           <thead>
             <tr>
-              <th>Schedule B</th>
+              <th>${productCodeHeader(data)}</th>
               <th>Product</th>
               ${years.map((y) => `<th class="num">${y}</th>`).join('')}
               <th class="num">${esc(data.ytdLabel)}</th>
@@ -379,7 +380,7 @@ function renderScorecardTab(data) {
       <div class="block-head">
         <div>
           <h3>Top ${destLimit} Destinations by Product</h3>
-          <p class="block-sub">Each Schedule B code on its own line for every destination.</p>
+          <p class="block-sub">Each product on its own line for every destination.</p>
         </div>
         <button type="button" class="btn btn-ghost btn-sm" data-action="download-dest-products-csv">Download CSV</button>
       </div>
@@ -389,7 +390,7 @@ function renderScorecardTab(data) {
             <tr>
               <th>#</th>
               <th>Destination</th>
-              <th>Schedule B</th>
+              <th>${productCodeHeader(data)}</th>
               <th>Product</th>
               ${years.map((y) => `<th class="num">${y}</th>`).join('')}
               <th class="num">${esc(data.ytdLabel)}</th>

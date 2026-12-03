@@ -75,7 +75,7 @@ export function buildScorecardTsv(data, { destination = null, limit = 10 } = {})
     lines.push(`${data.ytdLabel}\t${formatMoney(destination.ytdCurr, { compact: false })}`);
     if (data.products?.length && destination.byCode) {
       lines.push('');
-      lines.push(`Schedule B\tProduct\t${data.years.join('\t')}\t${data.ytdLabel}`);
+      lines.push(`${productCodeHeader(data)}\tProduct\t${data.years.join('\t')}\t${data.ytdLabel}`);
       for (const p of data.products) lines.push(productLine(data, p, destination.byCode[p.code]));
     }
     lines.push('');
@@ -101,12 +101,12 @@ export function buildScorecardTsv(data, { destination = null, limit = 10 } = {})
   });
   if (data.products?.length) {
     lines.push('');
-    lines.push(`Schedule B\tProduct\t${data.years.join('\t')}\t${data.ytdLabel}`);
+    lines.push(`${productCodeHeader(data)}\tProduct\t${data.years.join('\t')}\t${data.ytdLabel}`);
     for (const p of data.products) lines.push(productLine(data, p, p));
     if (data.destinations.some((d) => d.byCode)) {
       lines.push('');
       lines.push(`Top ${limit} Destinations by Product`);
-      lines.push(`Rank\tDestination\tSchedule B\tProduct\t${data.years.join('\t')}\t${data.ytdLabel}`);
+      lines.push(`Rank\tDestination\t${productCodeHeader(data)}\tProduct\t${data.years.join('\t')}\t${data.ytdLabel}`);
       data.destinations.slice(0, limit).forEach((d, idx) => {
         for (const p of data.products) lines.push(`${idx + 1}\t${d.name}\t${productLine(data, p, d.byCode?.[p.code])}`);
       });
@@ -118,7 +118,12 @@ export function buildScorecardTsv(data, { destination = null, limit = 10 } = {})
   return lines.join('\n');
 }
 
-// One pasteable row for a Schedule B code: code, label, each full year, YTD.
+// 10-digit product codes are Schedule B numbers; anything shorter is an HS heading.
+export function productCodeHeader(data) {
+  return data.products?.every((p) => /^\d{10}$/.test(p.code)) ? 'Schedule B' : 'HS Code';
+}
+
+// One pasteable row for a product: code, label, each full year, YTD.
 function productLine(data, product, values) {
   return [
     product.code,
@@ -168,9 +173,9 @@ export function buildScorecardCsv(data) {
   return [header, ...rows].map((r) => r.map(csvCell).join(',')).join('\n');
 }
 
-/** Long-format CSV: one row per destination and Schedule B code. */
+/** Long-format CSV: one row per destination and product. */
 export function buildDestinationProductCsv(data) {
-  const header = ['Rank', 'Destination', 'Schedule_B', 'Product', ...data.years.map((y) => `${y}_USD`), `YTD_${data.ytdYear}_USD`];
+  const header = ['Rank', 'Destination', productCodeHeader(data).replace(' ', '_'), 'Product', ...data.years.map((y) => `${y}_USD`), `YTD_${data.ytdYear}_USD`];
   const rows = data.destinations.flatMap((d, idx) =>
     data.products.map((p) => {
       const v = d.byCode?.[p.code];

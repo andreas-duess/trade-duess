@@ -778,6 +778,7 @@ table.data-table tbody tr.group-start td {
   font-size: 0.76rem;
   color: var(--ink-mute);
   width: 2.2rem;
+  white-space: nowrap;
 }
 
 .country-name {

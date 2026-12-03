@@ -8,6 +8,7 @@ import {
   buildWhitespaceTsv,
   buildScorecardCsv,
   buildDestinationProductCsv,
+  productCodeHeader,
 } from '../src/engine/formatters.js';
 
 test('formatMoney formats billions, millions, thousands, and exact dollars cleanly', () => {
@@ -153,4 +154,27 @@ test('presets with products list each Schedule B code on its own line per destin
   assert.match(csv, /1,Canada,0811902028,Frozen cultivated blueberries,200000,250000,125000/);
   assert.match(csv, /2,Japan,0811902028,Frozen cultivated blueberries,0,0,0/);
   assert.equal(csv.split('\n').length, 5);
+});
+
+test('product tables are headed HS Code unless every code is a 10-digit Schedule B number', () => {
+  const sample = {
+    name: 'Rice',
+    hsLabel: 'HS 1006',
+    years: [2025],
+    latestYear: 2025,
+    ytdYear: 2026,
+    ytdLabel: 'Jan–Sep 2026',
+    summary: { totalLatest: 100 },
+    products: [
+      { code: '100630', label: 'Milled rice', byYear: { '2025': 90 }, ytdCurr: 9 },
+      { code: '—', label: 'Other', byYear: { '2025': 10 }, ytdCurr: 1 },
+    ],
+    destinations: [
+      { name: 'Mexico', byYear: { '2025': 100 }, shareLatestPct: 100, yoyPct: null, chg5yPct: null, ytdCurr: 10, byCode: { '100630': { byYear: { '2025': 90 }, ytdCurr: 9 }, '—': { byYear: { '2025': 10 }, ytdCurr: 1 } } },
+    ],
+  };
+  assert.equal(productCodeHeader(sample), 'HS Code');
+  assert.equal(productCodeHeader({ products: [{ code: '0810400029' }] }), 'Schedule B');
+  assert.match(buildScorecardTsv(sample), /1\tMexico\t—\tOther\t\$10\t\$1/);
+  assert.match(buildDestinationProductCsv(sample), /^Rank,Destination,HS_Code,Product,2025_USD,YTD_2026_USD\n1,Mexico,100630,Milled rice,90,9\n1,Mexico,—,Other,10,1$/);
 });

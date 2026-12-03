@@ -167,7 +167,7 @@ function isRealCensusCountry(code, name) {
   return true;
 }
 
-async function fetchCensusForHsCode(hsCode, censusKey) {
+async function fetchCensusForHsCode(hsCode, censusKey, { districts = true } = {}) {
   const periods = [
     ...YEARS.map((y) => ({ key: String(y), time: `${y}-12` })),
     { key: 'ytdPrev', time: `${YTD_YEAR - 1}-${YTD_MONTH}` },
@@ -185,7 +185,7 @@ async function fetchCensusForHsCode(hsCode, censusKey) {
 
   // Fetch customs districts for the latest full year
   const distUrl = `https://api.census.gov/data/timeseries/intltrade/exports/hs?get=DISTRICT,DIST_NAME,ALL_VAL_YR&E_COMMODITY=${hsCode}&time=${LATEST_YEAR}-12&key=${censusKey}`;
-  const distRows = await fetchJson(distUrl);
+  const distRows = districts ? await fetchJson(distUrl) : null;
 
   return {
     countryResults,
@@ -310,6 +310,74 @@ async function fetchComTradeForPreset(preset, comtradeKey, reporterMap) {
   };
 }
 
+const emptySplit = () => ({ byYear: Object.fromEntries(YEARS.map((y) => [String(y), 0])), ytdPrev: 0, ytdCurr: 0 });
+const splitGet = (t, key) => (key === 'ytdPrev' ? t.ytdPrev : key === 'ytdCurr' ? t.ytdCurr : t.byYear[key]);
+const splitAdd = (t, key, val) => {
+  if (key === 'ytdPrev') t.ytdPrev += val;
+  else if (key === 'ytdCurr') t.ytdCurr += val;
+  else t.byYear[key] += val;
+};
+
+// The row that holds whatever the listed products leave out of the basket total
+const OTHER_CODE = '—';
+
+/**
+ * Splits a preset into its `products`: totals per product, and the same split on every
+ * destination (`byCode`, keyed by product code). A product is one code (`code`) or several
+ * (`codes`, with `code` as the label shown). Whatever the products leave out of the basket
+ * total goes to an "Other" row, so the lines always add up to the total.
+ */
+async function buildProductSplit(preset, censusKey, fetched, countriesMap, totals) {
+  const keys = [...YEARS.map(String), 'ytdPrev', 'ytdCurr'];
+  const products = [];
+
+  for (const product of preset.products) {
+    const productTotals = emptySplit();
+    for (const hsCode of product.codes || [product.code]) {
+      const { countryResults } = fetched.get(hsCode) || (await fetchCensusForHsCode(hsCode, censusKey, { districts: false }));
+      for (const { key, rows } of countryResults) {
+        let worldRow = null;
+        let countrySum = 0;
+        for (const [ctyCode, ctyName, valStr] of rows) {
+          const val = Number(valStr || 0);
+          if (!val) continue;
+          if (ctyCode === '-') { worldRow = val; continue; }
+          if (!isRealCensusCountry(ctyCode, ctyName)) continue;
+          countrySum += val;
+          const entry = countriesMap.get(ctyCode);
+          if (!entry) continue;
+          entry.byCode ||= {};
+          splitAdd((entry.byCode[product.code] ||= emptySplit()), key, val);
+        }
+        splitAdd(productTotals, key, worldRow ?? countrySum);
+      }
+    }
+    products.push({ ...product, ...productTotals });
+  }
+
+  const other = emptySplit();
+  let needsOther = Boolean(preset.otherLabel);
+  for (const key of keys) {
+    const total = splitGet(totals, key);
+    const residual = total - products.reduce((s, p) => s + splitGet(p, key), 0);
+    if (residual < -1) console.warn(`\n  ! ${preset.id} ${key}: products exceed the basket total by $${-residual}`);
+    if (residual > total * 0.001) needsOther = true;
+    splitAdd(other, key, Math.max(0, residual));
+  }
+  if (needsOther) {
+    for (const entry of countriesMap.values()) {
+      const rest = emptySplit();
+      for (const key of keys) {
+        const listed = Object.values(entry.byCode || {}).reduce((s, c) => s + splitGet(c, key), 0);
+        splitAdd(rest, key, Math.max(0, splitGet(entry, key) - listed));
+      }
+      (entry.byCode ||= {})[OTHER_CODE] = rest;
+    }
+    products.push({ code: OTHER_CODE, label: preset.otherLabel || 'Other', ...other });
+  }
+  return products;
+}
+
 async function buildPreset(preset, censusKey, comtradeKey, reporterMap) {
   // 1. Aggregate Census data across all HS codes in preset
   const totalsByYear = Object.fromEntries(YEARS.map((y) => [String(y), 0]));
@@ -318,12 +386,12 @@ async function buildPreset(preset, censusKey, comtradeKey, reporterMap) {
 
   const countriesMap = new Map(); // ctyCode -> { code, name, byYear: {year: value}, ytdPrev, ytdCurr }
   const districtsMap = new Map(); // distCode -> { code, name, valueLatest }
-  const byCode = new Map(); // hsCode -> { byYear, ytdPrev, ytdCurr }, for presets that list `products`
+  const fetched = new Map(); // hsCode -> Census response, reused by products that list the same code
 
   for (const hsCode of preset.hsCodes) {
-    const { countryResults, districtRows } = await fetchCensusForHsCode(hsCode, censusKey);
-    const codeTotals = { byYear: Object.fromEntries(YEARS.map((y) => [String(y), 0])), ytdPrev: 0, ytdCurr: 0 };
-    byCode.set(hsCode, codeTotals);
+    const response = await fetchCensusForHsCode(hsCode, censusKey);
+    fetched.set(hsCode, response);
+    const { countryResults, districtRows } = response;
 
     for (const { key, rows } of countryResults) {
       for (const row of rows) {
@@ -332,9 +400,9 @@ async function buildPreset(preset, censusKey, comtradeKey, reporterMap) {
         if (!val) continue;
 
         if (ctyCode === '-') {
-          if (key === 'ytdPrev') { totalYtdPrev += val; codeTotals.ytdPrev += val; }
-          else if (key === 'ytdCurr') { totalYtdCurr += val; codeTotals.ytdCurr += val; }
-          else { totalsByYear[key] += val; codeTotals.byYear[key] += val; }
+          if (key === 'ytdPrev') totalYtdPrev += val;
+          else if (key === 'ytdCurr') totalYtdCurr += val;
+          else totalsByYear[key] += val;
           continue;
         }
 
@@ -350,14 +418,6 @@ async function buildPreset(preset, censusKey, comtradeKey, reporterMap) {
         if (key === 'ytdPrev') entry.ytdPrev += val;
         else if (key === 'ytdCurr') entry.ytdCurr += val;
         else entry.byYear[key] += val;
-        if (preset.products) {
-          // Per-code split of this destination, for the by-product destinations table
-          entry.byCode ||= {};
-          const c = (entry.byCode[hsCode] ||= { byYear: Object.fromEntries(YEARS.map((y) => [String(y), 0])), ytdPrev: 0, ytdCurr: 0 });
-          if (key === 'ytdPrev') c.ytdPrev += val;
-          else if (key === 'ytdCurr') c.ytdCurr += val;
-          else c.byYear[key] += val;
-        }
         countriesMap.set(ctyCode, entry);
       }
     }
@@ -385,6 +445,10 @@ async function buildPreset(preset, censusKey, comtradeKey, reporterMap) {
   }
   if (!totalYtdPrev) totalYtdPrev = [...countriesMap.values()].reduce((s, c) => s + c.ytdPrev, 0);
   if (!totalYtdCurr) totalYtdCurr = [...countriesMap.values()].reduce((s, c) => s + c.ytdCurr, 0);
+
+  const products = preset.products
+    ? await buildProductSplit(preset, censusKey, fetched, countriesMap, { byYear: totalsByYear, ytdPrev: totalYtdPrev, ytdCurr: totalYtdCurr })
+    : null;
 
   const [kFirst, kPrev, kLatest] = [YEARS[0], LATEST_YEAR - 1, LATEST_YEAR].map(String);
   const totalLatest = totalsByYear[kLatest];
@@ -444,7 +508,7 @@ async function buildPreset(preset, censusKey, comtradeKey, reporterMap) {
       topDistrict: districts[0]?.name || null,
     },
     totalsByYear,
-    ...(preset.products ? { products: preset.products.map((p) => ({ ...p, ...byCode.get(p.code) })) } : {}),
+    ...(products ? { products } : {}),
     destinations,
     districts,
     whitespace,
@@ -487,6 +551,9 @@ async function main() {
     const valM = (data.summary.totalLatest / 1e6).toFixed(0);
     const yoy = data.summary.yoyPct != null ? `${data.summary.yoyPct >= 0 ? '+' : ''}${data.summary.yoyPct}%` : 'n/a';
     console.log(`$${valM}M (${yoy} YoY) | Top: ${data.summary.topDestination} | ${data.whitespace.markets.length} global markets`);
+    for (const p of data.products || []) {
+      console.log(`    ${p.code.padEnd(14)} ${p.label.padEnd(44)} ${YEARS.map((y) => `$${(p.byYear[y] / 1e6).toFixed(1)}M`.padStart(10)).join('')}`);
+    }
 
     indexList.push({
       id: data.id,

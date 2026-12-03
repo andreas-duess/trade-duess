@@ -1,6 +1,9 @@
 /**
  * Curated USAEDC cooperator commodity presets mapped to official HS4 / HS6 codes
- * (or 10-digit Schedule B codes, with `products` naming each one).
+ * (or 10-digit Schedule B codes).
+ * `products` splits a basket into lines: one code each (`code`), or several (`codes`, with
+ * `code` as the label shown). What the lines leave out of the basket total is added as an
+ * "Other" row by the data job, named by `otherLabel` where set.
  * Each preset can be linked directly via https://trade.duess.com/?commodity=<id>
  */
 
@@ -50,6 +53,10 @@ export const COMMODITY_PRESETS = [
     hsCodes: ['1001'],
     hsLabel: 'HS 1001',
     note: 'Durum and non-durum wheat and meslin.',
+    products: [
+      { code: '100111–19', label: 'Durum wheat', codes: ['100111', '100119'] },
+      { code: '100191–99', label: 'Other wheat', codes: ['100191', '100199'] },
+    ],
   },
   {
     id: 'rice',
@@ -59,6 +66,12 @@ export const COMMODITY_PRESETS = [
     hsCodes: ['1006'],
     hsLabel: 'HS 1006',
     note: 'Paddy, husked, milled, and broken rice.',
+    products: [
+      { code: '100610', label: 'Rough (paddy) rice' },
+      { code: '100620', label: 'Brown (husked) rice' },
+      { code: '100630', label: 'Milled rice' },
+      { code: '100640', label: 'Broken rice' },
+    ],
   },
   {
     id: 'pulses',
@@ -68,6 +81,13 @@ export const COMMODITY_PRESETS = [
     hsCodes: ['0713'],
     hsLabel: 'HS 0713',
     note: 'Dried leguminous vegetables, shelled.',
+    products: [
+      { code: '071310', label: 'Dried peas' },
+      { code: '071320', label: 'Chickpeas' },
+      { code: '071340', label: 'Lentils' },
+      { code: '071331–39', label: 'Dried beans', codes: ['071331', '071332', '071333', '071334', '071335', '071339'] },
+    ],
+    otherLabel: 'Other pulses',
   },
 
   // Meat, Dairy & Livestock
@@ -79,6 +99,10 @@ export const COMMODITY_PRESETS = [
     hsCodes: ['0201', '0202'],
     hsLabel: 'HS 0201 + 0202',
     note: 'Fresh, chilled, and frozen bovine meat.',
+    products: [
+      { code: '0201', label: 'Fresh or chilled beef' },
+      { code: '0202', label: 'Frozen beef' },
+    ],
   },
   {
     id: 'pork',
@@ -88,6 +112,10 @@ export const COMMODITY_PRESETS = [
     hsCodes: ['0203'],
     hsLabel: 'HS 0203',
     note: 'Fresh, chilled, and frozen swine meat.',
+    products: [
+      { code: '020311–19', label: 'Fresh or chilled pork', codes: ['020311', '020312', '020319'] },
+      { code: '020321–29', label: 'Frozen pork', codes: ['020321', '020322', '020329'] },
+    ],
   },
   {
     id: 'poultry',
@@ -97,6 +125,12 @@ export const COMMODITY_PRESETS = [
     hsCodes: ['0207'],
     hsLabel: 'HS 0207',
     note: 'Fresh, chilled, and frozen chicken, turkey, and duck meat.',
+    products: [
+      { code: '020714', label: 'Frozen chicken cuts and offal' },
+      { code: '020711–13', label: 'Whole chickens and fresh chicken cuts', codes: ['020711', '020712', '020713'] },
+      { code: '020724–27', label: 'Turkey', codes: ['020724', '020725', '020726', '020727'] },
+    ],
+    otherLabel: 'Duck, goose and other poultry',
   },
   {
     id: 'dairy',
@@ -106,6 +140,12 @@ export const COMMODITY_PRESETS = [
     hsCodes: ['0402', '0404', '0405', '0406'],
     hsLabel: 'HS 0402, 0404–0406',
     note: 'Milk powder, whey, butter, and cheese.',
+    products: [
+      { code: '0402', label: 'Milk powder and concentrated milk' },
+      { code: '0404', label: 'Whey' },
+      { code: '0405', label: 'Butter and milk fats' },
+      { code: '0406', label: 'Cheese and curd' },
+    ],
   },
   {
     id: 'cheese',
@@ -115,6 +155,13 @@ export const COMMODITY_PRESETS = [
     hsCodes: ['0406'],
     hsLabel: 'HS 0406',
     note: 'All natural and processed cheeses.',
+    products: [
+      { code: '040610', label: 'Fresh cheese and curd' },
+      { code: '040620', label: 'Grated or powdered cheese' },
+      { code: '040630', label: 'Processed cheese' },
+      { code: '040640', label: 'Blue-veined cheese' },
+      { code: '040690', label: 'Other cheese' },
+    ],
   },
   {
     id: 'genetics',
@@ -135,6 +182,10 @@ export const COMMODITY_PRESETS = [
     hsCodes: ['080211', '080212'],
     hsLabel: 'HS 080211 + 080212',
     note: 'In-shell and shelled almonds.',
+    products: [
+      { code: '080211', label: 'In-shell almonds' },
+      { code: '080212', label: 'Shelled almonds' },
+    ],
   },
   {
     id: 'pistachios',
@@ -144,6 +195,10 @@ export const COMMODITY_PRESETS = [
     hsCodes: ['080251', '080252'],
     hsLabel: 'HS 080251 + 080252',
     note: 'In-shell and shelled pistachios.',
+    products: [
+      { code: '080251', label: 'In-shell pistachios' },
+      { code: '080252', label: 'Shelled pistachios' },
+    ],
   },
   {
     id: 'walnuts',
@@ -153,6 +208,10 @@ export const COMMODITY_PRESETS = [
     hsCodes: ['080231', '080232'],
     hsLabel: 'HS 080231 + 080232',
     note: 'In-shell and shelled walnuts.',
+    products: [
+      { code: '080231', label: 'In-shell walnuts' },
+      { code: '080232', label: 'Shelled walnuts' },
+    ],
   },
   {
     id: 'peanuts',
@@ -162,6 +221,11 @@ export const COMMODITY_PRESETS = [
     hsCodes: ['1202'],
     hsLabel: 'HS 1202',
     note: 'In-shell and shelled groundnuts (peanuts), unroasted.',
+    products: [
+      { code: '120241', label: 'In-shell peanuts' },
+      { code: '120242', label: 'Shelled peanuts' },
+      { code: '120230', label: 'Seed peanuts' },
+    ],
   },
   {
     id: 'apples-pears',
@@ -171,6 +235,10 @@ export const COMMODITY_PRESETS = [
     hsCodes: ['0808'],
     hsLabel: 'HS 0808',
     note: 'Fresh apples, pears, and quinces.',
+    products: [
+      { code: '080810', label: 'Apples' },
+      { code: '080830', label: 'Pears' },
+    ],
   },
   {
     id: 'potatoes',
@@ -230,6 +298,12 @@ export const COMMODITY_PRESETS = [
     hsCodes: ['2204'],
     hsLabel: 'HS 2204',
     note: 'Wine of fresh grapes, bottled and bulk.',
+    products: [
+      { code: '220410', label: 'Sparkling wine' },
+      { code: '220421', label: 'Bottled wine, 2 litres or less' },
+      { code: '220422', label: 'Wine in containers of 2 to 10 litres' },
+      { code: '220429', label: 'Bulk wine, over 10 litres' },
+    ],
   },
   {
     id: 'petfood',
@@ -248,5 +322,13 @@ export const COMMODITY_PRESETS = [
     hsCodes: ['4407'],
     hsLabel: 'HS 4407',
     note: 'Wood sawn or chipped lengthwise, over 6 mm thick.',
+    products: [
+      { code: '440711–19', label: 'Softwood lumber', codes: ['440711', '440712', '440713', '440714', '440719'] },
+      { code: '440791', label: 'Oak' },
+      { code: '440793', label: 'Maple' },
+      { code: '440794', label: 'Cherry' },
+      { code: '440795', label: 'Ash' },
+    ],
+    otherLabel: 'Other hardwood',
   },
 ];
