@@ -366,7 +366,8 @@ button, select, input {
   min-width: 240px;
 }
 
-.field-stack label {
+.field-stack label,
+.field-stack .field-label {
   font-family: var(--font-mono);
   font-size: var(--t-eyebrow);
   letter-spacing: var(--ls-eyebrow);
@@ -389,6 +390,43 @@ button, select, input {
   outline: 2px solid var(--amber);
   outline-offset: 1px;
   border-color: var(--ink);
+}
+
+/* Value / Volume switch, same pill look as the tab switcher */
+.measure-switch {
+  display: inline-flex;
+  align-self: flex-start;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  padding: 0.2rem;
+  gap: 0.2rem;
+}
+
+.measure-btn {
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-pill);
+  font-size: var(--t-sm);
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.measure-btn:hover {
+  color: var(--ink);
+}
+
+.measure-btn.is-active {
+  background: var(--midnight);
+  color: var(--on-ink);
+}
+
+.measure-btn:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 1px;
 }
 
 .tab-switcher {

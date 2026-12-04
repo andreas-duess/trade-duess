@@ -25,6 +25,31 @@ export function formatMoney(value, { compact = true } = {}) {
   return `${sign}$${Math.round(abs)}`;
 }
 
+export function formatLbs(value, { compact = true } = {}) {
+  const n = Number(value || 0);
+  if (!Number.isFinite(n) || n === 0) return '0 lbs';
+  const abs = Math.abs(n);
+  const sign = n < 0 ? '-' : '';
+  if (!compact) return `${sign}${Math.round(abs).toLocaleString('en-US')} lbs`;
+  if (abs >= 1e9) return `${sign}${(abs / 1e9).toFixed(abs >= 10e9 ? 1 : 2)}B lbs`;
+  if (abs >= 1e6) return `${sign}${(abs / 1e6).toFixed(abs >= 100e6 ? 0 : 1)}M lbs`;
+  if (abs >= 1e3) return `${sign}${(abs / 1e3).toFixed(0)}K lbs`;
+  return `${sign}${Math.round(abs)} lbs`;
+}
+
+// The two measures a scorecard can show. Volume views come from data.volume (pounds).
+export const MEASURES = {
+  value: { format: formatMoney, unit: 'USD', csv: 'USD', noun: 'value' },
+  volume: { format: formatLbs, unit: 'lbs', csv: 'LBS', noun: 'volume' },
+};
+
+/** The scorecard data for a measure: the value data as is, or the same data with its volume view on top. */
+export function scorecardView(data, measure = 'value') {
+  return measure === 'volume' && data?.volume ? { ...data, ...data.volume, measure: 'volume' } : { ...data, measure: 'value' };
+}
+
+const measureOf = (data) => MEASURES[data.measure] || MEASURES.value;
+
 export function formatPct(value, { signed = true } = {}) {
   if (value === null || value === undefined || !Number.isFinite(Number(value))) return '—';
   const n = Number(value);
@@ -66,13 +91,15 @@ export function rankWhitespaceMarkets(markets, { maxUsShare = 15, minMarketSize 
  */
 export function buildScorecardTsv(data, { destination = null, limit = 10 } = {}) {
   const lines = [];
+  const m = measureOf(data);
+  const fmt = (v) => m.format(v, { compact: false });
   if (destination) {
     lines.push(`${data.name} (${data.hsLabel}) — U.S. Exports to ${destination.name}`);
-    lines.push('Year\tExports (USD)');
+    lines.push(`Year\tExports (${m.unit})`);
     for (const yr of data.years) {
-      lines.push(`${yr}\t${formatMoney(destination.byYear[yr], { compact: false })}`);
+      lines.push(`${yr}\t${fmt(destination.byYear[yr])}`);
     }
-    lines.push(`${data.ytdLabel}\t${formatMoney(destination.ytdCurr, { compact: false })}`);
+    lines.push(`${data.ytdLabel}\t${fmt(destination.ytdCurr)}`);
     if (data.products?.length && destination.byCode) {
       lines.push('');
       lines.push(`${productCodeHeader(data)}\tProduct\t${data.years.join('\t')}\t${data.ytdLabel}`);
@@ -85,14 +112,14 @@ export function buildScorecardTsv(data, { destination = null, limit = 10 } = {})
 
   const latest = data.latestYear;
   const yy = String(latest).slice(2);
-  lines.push(`${data.name} (${data.hsLabel}) — Top ${limit} U.S. Export Destinations (${latest})`);
-  lines.push(`Rank\tDestination\t${latest} Exports (USD)\tShare of Total\tYoY (${latest - 1}-${yy})\t5-Yr (${data.years[0]}-${yy})`);
+  lines.push(`${data.name} (${data.hsLabel}) — Top ${limit} U.S. Export Destinations${data.measure === 'volume' ? ' by Volume' : ''} (${latest})`);
+  lines.push(`Rank\tDestination\t${latest} Exports (${m.unit})\tShare of Total\tYoY (${latest - 1}-${yy})\t5-Yr (${data.years[0]}-${yy})`);
   data.destinations.slice(0, limit).forEach((d, idx) => {
     lines.push(
       [
         idx + 1,
         d.name,
-        formatMoney(d.byYear[latest], { compact: false }),
+        fmt(d.byYear[latest]),
         `${d.shareLatestPct.toFixed(1)}%`,
         formatPct(d.yoyPct),
         formatPct(d.chg5yPct),
@@ -113,7 +140,7 @@ export function buildScorecardTsv(data, { destination = null, limit = 10 } = {})
     }
   }
   lines.push('');
-  lines.push(`Total ${latest} U.S. Exports:\t${formatMoney(data.summary.totalLatest, { compact: false })}`);
+  lines.push(`Total ${latest} U.S. Exports:\t${fmt(data.summary.totalLatest)}`);
   lines.push('Source: U.S. Census Bureau International Trade (via trade.duess.com)');
   return lines.join('\n');
 }
@@ -125,11 +152,13 @@ export function productCodeHeader(data) {
 
 // One pasteable row for a product: code, label, each full year, YTD.
 function productLine(data, product, values) {
+  const m = measureOf(data);
+  const fmt = (v) => m.format(v, { compact: false });
   return [
     product.code,
     product.label,
-    ...data.years.map((y) => formatMoney(values?.byYear?.[y] || 0, { compact: false })),
-    formatMoney(values?.ytdCurr || 0, { compact: false }),
+    ...data.years.map((y) => fmt(values?.byYear?.[y] || 0)),
+    fmt(values?.ytdCurr || 0),
   ].join('\t');
 }
 
@@ -160,7 +189,8 @@ function csvCell(v) {
 }
 
 export function buildScorecardCsv(data) {
-  const header = ['Rank', 'Destination', ...data.years.map((y) => `${y}_USD`), `Share_${data.latestYear}_Pct`, 'YoY_Pct', 'Change_5Yr_Pct', `YTD_${data.ytdYear}_USD`];
+  const u = measureOf(data).csv;
+  const header = ['Rank', 'Destination', ...data.years.map((y) => `${y}_${u}`), `Share_${data.latestYear}_Pct`, 'YoY_Pct', 'Change_5Yr_Pct', `YTD_${data.ytdYear}_${u}`];
   const rows = data.destinations.map((d, idx) => [
     idx + 1,
     d.name,
@@ -175,7 +205,8 @@ export function buildScorecardCsv(data) {
 
 /** Long-format CSV: one row per destination and product. */
 export function buildDestinationProductCsv(data) {
-  const header = ['Rank', 'Destination', productCodeHeader(data).replace(' ', '_'), 'Product', ...data.years.map((y) => `${y}_USD`), `YTD_${data.ytdYear}_USD`];
+  const u = measureOf(data).csv;
+  const header = ['Rank', 'Destination', productCodeHeader(data).replace(' ', '_'), 'Product', ...data.years.map((y) => `${y}_${u}`), `YTD_${data.ytdYear}_${u}`];
   const rows = data.destinations.flatMap((d, idx) =>
     data.products.map((p) => {
       const v = d.byCode?.[p.code];

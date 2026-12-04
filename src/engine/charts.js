@@ -15,7 +15,7 @@ function esc(str) {
 /**
  * 5-year bar chart (the full years in the data) plus a YTD column.
  */
-export function renderTrendChartSvg({ years, latestYear, byYear, ytdCurr, ytdLabel, title }) {
+export function renderTrendChartSvg({ years, latestYear, byYear, ytdCurr, ytdLabel, title, format = formatMoney }) {
   const items = [
     ...years.map((y) => ({ label: String(y), value: Number(byYear[y] || 0), kind: y === latestYear ? 'latest' : 'past' })),
     { label: ytdLabel || 'YTD', value: Number(ytdCurr || 0), kind: 'ytd' },
@@ -54,13 +54,13 @@ export function renderTrendChartSvg({ years, latestYear, byYear, ytdCurr, ytdLab
         dash = 'stroke-dasharray="5 3" stroke-width="2"';
       }
 
-      const valLabel = formatMoney(item.value);
+      const valLabel = format(item.value);
       const labelColor = item.kind === 'latest' ? '#935a08' : '#151b2e';
 
       return `
         <g>
           <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="6" fill="${fill}" stroke="${stroke}" ${dash}>
-            <title>${esc(item.label)}: ${esc(formatMoney(item.value, { compact: false }))}</title>
+            <title>${esc(item.label)}: ${esc(format(item.value, { compact: false }))}</title>
           </rect>
           <text x="${cx.toFixed(1)}" y="${(y - 9).toFixed(1)}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" font-weight="500" fill="${labelColor}">${esc(valLabel)}</text>
           <text x="${cx.toFixed(1)}" y="${(H - 18).toFixed(1)}" text-anchor="middle" font-family="Inter, sans-serif" font-size="12.5" font-weight="${item.kind === 'latest' ? '600' : '500'}" fill="#4a5470">${esc(item.label)}</text>

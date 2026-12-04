@@ -11,6 +11,8 @@ import {
   buildDestinationProductCsv,
   productCodeHeader,
   buildWhitespaceCsv,
+  MEASURES,
+  scorecardView,
 } from './engine/formatters.js';
 import { renderTrendChartSvg, renderWhitespaceSvg } from './engine/charts.js';
 
@@ -42,6 +44,7 @@ const state = {
   commodityId: 'almonds',
   tab: 'scorecard', // 'scorecard' | 'whitespace'
   destinationCode: '', // '' = all destinations
+  measure: 'value', // 'value' | 'volume' (volume only where the data has a volume view)
   showAllDestinations: false,
   xMode: 'size', // 'size' | 'growth'
   maxUsShare: 15,
@@ -75,6 +78,12 @@ function readUrlState() {
   }
   const dest = params.get('dest');
   if (dest) state.destinationCode = dest;
+  if (params.get('measure') === 'volume') state.measure = 'volume';
+}
+
+// Volume is offered only for presets built from 10-digit codes that report a weight
+function hasVolume() {
+  return Boolean(state.data?.volume) && state.data.id === state.commodityId;
 }
 
 function syncUrl() {
@@ -82,6 +91,7 @@ function syncUrl() {
   params.set('commodity', state.commodityId);
   if (state.tab !== 'scorecard') params.set('tab', state.tab);
   if (state.destinationCode && state.tab === 'scorecard') params.set('dest', state.destinationCode);
+  if (state.measure === 'volume' && state.tab === 'scorecard' && (state.loading || hasVolume())) params.set('measure', 'volume');
   const next = `${window.location.pathname}?${params.toString()}`;
   window.history.replaceState(null, '', next);
 }
@@ -98,6 +108,7 @@ async function loadCommodity(id, { keepDestination = false } = {}) {
   if (shardCache.has(id)) {
     state.data = shardCache.get(id);
     state.loading = false;
+    syncUrl();
     selectDefaultWhitespaceMarket();
     render();
     return;
@@ -113,6 +124,7 @@ async function loadCommodity(id, { keepDestination = false } = {}) {
     shardCache.set(id, json);
     state.data = json;
     state.loading = false;
+    syncUrl();
     selectDefaultWhitespaceMarket();
     render();
   } catch (err) {
@@ -158,7 +170,10 @@ async function copyText(text, label) {
   }
 }
 
-function renderScorecardTab(data) {
+function renderScorecardTab(rawData) {
+  const data = scorecardView(rawData, state.measure);
+  const measure = MEASURES[data.measure];
+  const fmt = measure.format;
   const activeDest = state.destinationCode
     ? data.destinations.find((d) => d.code === state.destinationCode) || null
     : null;
@@ -186,6 +201,7 @@ function renderScorecardTab(data) {
     ytdCurr,
     ytdLabel: data.ytdLabel,
     title: `${data.name} U.S. exports${activeDest ? ` to ${activeDest.name}` : ''}`,
+    format: fmt,
   });
 
   const maxDistrict = Math.max(...data.districts.map((d) => d.valueLatest), 1);
@@ -229,22 +245,22 @@ function renderScorecardTab(data) {
 
     <div class="kpi-grid">
       <div class="kpi-tile">
-        <div class="kpi-val">${esc(formatMoney(totalLatest))}</div>
+        <div class="kpi-val">${esc(fmt(totalLatest))}</div>
         <div class="kpi-name">${latestYear} Full-Year Exports</div>
         <div class="kpi-sub">${activeDest ? `${activeDest.shareLatestPct}% of total U.S. exports` : `Top market: ${esc(data.summary.topDestination || '—')}`}</div>
       </div>
       <div class="kpi-tile">
         <div class="kpi-val ${pctClass(yoyPct)}">${esc(formatPct(yoyPct))}</div>
         <div class="kpi-name">YoY Change (${latestYear - 1}–${String(latestYear).slice(2)})</div>
-        <div class="kpi-sub">Prior year: ${esc(formatMoney(totalPrev))}</div>
+        <div class="kpi-sub">Prior year: ${esc(fmt(totalPrev))}</div>
       </div>
       <div class="kpi-tile">
         <div class="kpi-val ${pctClass(chg5yPct)}">${esc(formatPct(chg5yPct))}</div>
         <div class="kpi-name">5-Year Change (${yearSpan})</div>
-        <div class="kpi-sub">${firstYear} baseline: ${esc(formatMoney(totalFirst))}</div>
+        <div class="kpi-sub">${firstYear} baseline: ${esc(fmt(totalFirst))}</div>
       </div>
       <div class="kpi-tile">
-        <div class="kpi-val">${esc(formatMoney(ytdCurr))}</div>
+        <div class="kpi-val">${esc(fmt(ytdCurr))}</div>
         <div class="kpi-name">${esc(data.ytdLabel)}</div>
         <div class="kpi-sub"><span class="delta-pill ${pctClass(ytdYoyPct)}">${esc(formatPct(ytdYoyPct))} vs. prior YTD</span></div>
       </div>
@@ -254,7 +270,7 @@ function renderScorecardTab(data) {
       <div class="block-head">
         <div>
           <h3>5-Year Export Trend${activeDest ? ` (${esc(activeDest.name)})` : ''}</h3>
-          <p class="block-sub">Annual U.S. export value (USD) from ${firstYear} to ${latestYear}, plus ${esc(data.ytdLabel)} year-to-date.</p>
+          <p class="block-sub">Annual U.S. export ${measure.noun} (${measure.unit}) from ${firstYear} to ${latestYear}, plus ${esc(data.ytdLabel)} year-to-date.</p>
         </div>
         <button type="button" class="btn btn-ghost btn-sm" data-action="download-svg">Download chart SVG</button>
       </div>
@@ -288,8 +304,8 @@ function renderScorecardTab(data) {
                 <tr>
                   <td class="rank-cell">${esc(p.code)}</td>
                   <td class="country-name">${esc(p.label)}</td>
-                  ${years.map((y) => `<td class="num">${esc(formatMoney(p.byYear?.[y] || 0))}</td>`).join('')}
-                  <td class="num">${esc(formatMoney(p.ytdCurr || 0))}</td>
+                  ${years.map((y) => `<td class="num">${esc(fmt(p.byYear?.[y] || 0))}</td>`).join('')}
+                  <td class="num">${esc(fmt(p.ytdCurr || 0))}</td>
                 </tr>`
               )
               .join('')}
@@ -332,7 +348,7 @@ function renderScorecardTab(data) {
                   <tr class="is-clickable ${state.destinationCode === d.code ? 'is-selected' : ''}" data-select-dest="${esc(d.code)}">
                     <td class="rank-cell">${idx + 1}</td>
                     <td class="country-name">${esc(d.name)}</td>
-                    <td class="num">${esc(formatMoney(d.byYear[latestYear]))}</td>
+                    <td class="num">${esc(fmt(d.byYear[latestYear]))}</td>
                     <td class="num">${d.shareLatestPct.toFixed(1)}%</td>
                     <td class="num ${pctClass(d.yoyPct)}">${esc(formatPct(d.yoyPct))}</td>
                     <td class="num ${pctClass(d.chg5yPct)}">${esc(formatPct(d.chg5yPct))}</td>
@@ -360,7 +376,7 @@ function renderScorecardTab(data) {
                 <div>
                   <div class="bar-row-top">
                     <span class="bar-label">${esc(dist.name)}</span>
-                    <span class="bar-val">${esc(formatMoney(dist.valueLatest))} (${dist.shareLatestPct.toFixed(1)}%)</span>
+                    <span class="bar-val">${esc(fmt(dist.valueLatest))} (${dist.shareLatestPct.toFixed(1)}%)</span>
                   </div>
                   <div class="bar-track">
                     <div class="bar-fill ${idx === 0 ? 'is-amber' : ''}" style="width:${pctW.toFixed(1)}%"></div>
@@ -407,8 +423,8 @@ function renderScorecardTab(data) {
                   ${pIdx === 0 ? `<td class="rank-cell group-cell" rowspan="${data.products.length}">${idx + 1}</td><td class="country-name group-cell" rowspan="${data.products.length}">${esc(d.name)}</td>` : ''}
                   <td class="rank-cell">${esc(p.code)}</td>
                   <td>${esc(p.label)}</td>
-                  ${years.map((y) => `<td class="num">${esc(formatMoney(v?.byYear?.[y] || 0))}</td>`).join('')}
-                  <td class="num">${esc(formatMoney(v?.ytdCurr || 0))}</td>
+                  ${years.map((y) => `<td class="num">${esc(fmt(v?.byYear?.[y] || 0))}</td>`).join('')}
+                  <td class="num">${esc(fmt(v?.ytdCurr || 0))}</td>
                 </tr>`;
                   })
                   .join('')
@@ -421,7 +437,7 @@ function renderScorecardTab(data) {
         : ''
     }
 
-    <p class="source-foot">Source: U.S. Census Bureau International Trade API (${esc(data.hsLabel)}, updated ${esc(data.updatedAt)}). Values in nominal U.S. dollars (FAS basis).</p>
+    <p class="source-foot">Source: U.S. Census Bureau International Trade API (${esc(data.hsLabel)}, updated ${esc(data.updatedAt)}). ${data.measure === 'volume' ? 'Volumes in pounds, converted from the kilograms Census reports (1 kg = 2.20462 lbs).' : 'Values in nominal U.S. dollars (FAS basis).'}</p>
   `;
 }
 
@@ -614,12 +630,13 @@ function render() {
     return `<optgroup label="${esc(sector)}">${opts}</optgroup>`;
   }).join('');
 
-  const destOptions = state.data
+  const view = state.data ? scorecardView(state.data, state.measure) : null;
+  const destOptions = view
     ? `<option value="">All destinations (World total)</option>` +
-      state.data.destinations
+      view.destinations
         .map(
           (d) =>
-            `<option value="${esc(d.code)}" ${state.destinationCode === d.code ? 'selected' : ''}>${esc(d.name)} (${esc(formatMoney(d.byYear[state.data.latestYear]))})</option>`
+            `<option value="${esc(d.code)}" ${state.destinationCode === d.code ? 'selected' : ''}>${esc(d.name)} (${esc(MEASURES[view.measure].format(d.byYear[view.latestYear]))})</option>`
         )
         .join('')
     : `<option value="">All destinations</option>`;
@@ -680,6 +697,18 @@ function render() {
               <div class="field-stack">
                 <label for="dest-select">Destination country</label>
                 <select id="dest-select" data-select="destination">${destOptions}</select>
+              </div>`
+                : ''
+            }
+            ${
+              state.tab === 'scorecard' && hasVolume()
+                ? `
+              <div class="field-stack">
+                <span class="field-label" id="measure-label">Show exports by</span>
+                <div class="measure-switch" role="group" aria-labelledby="measure-label">
+                  <button type="button" class="measure-btn ${state.measure !== 'volume' ? 'is-active' : ''}" data-measure="value" aria-pressed="${state.measure !== 'volume'}">Value (USD)</button>
+                  <button type="button" class="measure-btn ${state.measure === 'volume' ? 'is-active' : ''}" data-measure="volume" aria-pressed="${state.measure === 'volume'}">Volume (lbs)</button>
+                </div>
               </div>`
                 : ''
             }
@@ -794,6 +823,14 @@ function bindEvents() {
     render();
   });
 
+  app.querySelectorAll('[data-measure]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      state.measure = e.currentTarget.dataset.measure;
+      syncUrl();
+      render();
+    });
+  });
+
   app.querySelectorAll('[data-tab]').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       state.tab = e.currentTarget.dataset.tab;
@@ -824,10 +861,11 @@ function bindEvents() {
 
   app.querySelector('[data-action="copy-scorecard"]')?.addEventListener('click', () => {
     if (!state.data) return;
+    const view = scorecardView(state.data, state.measure);
     const dest = state.destinationCode
-      ? state.data.destinations.find((d) => d.code === state.destinationCode) || null
+      ? view.destinations.find((d) => d.code === state.destinationCode) || null
       : null;
-    const tsv = buildScorecardTsv(state.data, {
+    const tsv = buildScorecardTsv(view, {
       destination: dest,
       limit: state.showAllDestinations ? 25 : 10,
     });
@@ -836,18 +874,22 @@ function bindEvents() {
 
   app.querySelector('[data-action="download-csv"]')?.addEventListener('click', () => {
     if (!state.data) return;
-    downloadBlob(buildScorecardCsv(state.data), `us-exports-${state.data.id}-${state.data.years[0]}-${state.data.ytdYear}.csv`, 'text/csv;charset=utf-8');
+    const view = scorecardView(state.data, state.measure);
+    const suffix = view.measure === 'volume' ? '-lbs' : '';
+    downloadBlob(buildScorecardCsv(view), `us-exports-${state.data.id}-${state.data.years[0]}-${state.data.ytdYear}${suffix}.csv`, 'text/csv;charset=utf-8');
   });
 
   app.querySelector('[data-action="download-dest-products-csv"]')?.addEventListener('click', () => {
     if (!state.data) return;
-    downloadBlob(buildDestinationProductCsv(state.data), `us-exports-${state.data.id}-by-destination-and-product-${state.data.years[0]}-${state.data.ytdYear}.csv`, 'text/csv;charset=utf-8');
+    const view = scorecardView(state.data, state.measure);
+    const suffix = view.measure === 'volume' ? '-lbs' : '';
+    downloadBlob(buildDestinationProductCsv(view), `us-exports-${state.data.id}-by-destination-and-product-${state.data.years[0]}-${state.data.ytdYear}${suffix}.csv`, 'text/csv;charset=utf-8');
   });
 
   app.querySelector('[data-action="download-svg"]')?.addEventListener('click', () => {
     const svg = document.querySelector('#trend-chart-container svg');
     if (!svg) return;
-    downloadBlob(svg.outerHTML, `us-exports-${state.commodityId}-trend.svg`, 'image/svg+xml;charset=utf-8');
+    downloadBlob(svg.outerHTML, `us-exports-${state.commodityId}-trend${state.measure === 'volume' && hasVolume() ? '-lbs' : ''}.svg`, 'image/svg+xml;charset=utf-8');
   });
 
   app.querySelector('[data-action="copy-link"]')?.addEventListener('click', () => {

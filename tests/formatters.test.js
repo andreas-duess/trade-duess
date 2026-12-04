@@ -178,3 +178,34 @@ test('product tables are headed HS Code unless every code is a 10-digit Schedule
   assert.match(buildScorecardTsv(sample), /1\tMexico\t—\tOther\t\$10\t\$1/);
   assert.match(buildDestinationProductCsv(sample), /^Rank,Destination,HS_Code,Product,2025_USD,YTD_2026_USD\n1,Mexico,100630,Milled rice,90,9\n1,Mexico,—,Other,10,1$/);
 });
+
+test('volume views format pounds and label tables and CSVs in lbs', async () => {
+  const { formatLbs, scorecardView } = await import('../src/engine/formatters.js');
+  assert.equal(formatLbs(203_347_423), '203M lbs');
+  assert.equal(formatLbs(47_053_575), '47.1M lbs');
+  assert.equal(formatLbs(691_763), '692K lbs');
+  assert.equal(formatLbs(1_234_567, { compact: false }), '1,234,567 lbs');
+
+  const dest = { code: '1220', name: 'Canada', byYear: { 2024: 10, 2025: 2000 }, ytdCurr: 5, ytdPrev: 4, shareLatestPct: 80, yoyPct: 1, chg5yPct: 2 };
+  const data = {
+    id: 'x', name: 'Blueberries', hsLabel: 'Schedule B, 1 code', years: [2024, 2025], latestYear: 2025, ytdYear: 2026, ytdLabel: 'Jan–Sep 2026',
+    totalsByYear: { 2024: 10, 2025: 2500 }, summary: { totalLatest: 2500 }, destinations: [{ ...dest, byYear: { 2024: 10, 2025: 999 } }], districts: [],
+    volume: { unit: 'lbs', totalsByYear: { 2024: 5, 2025: 2500 }, summary: { totalLatest: 2500 }, destinations: [dest], districts: [] },
+  };
+
+  const value = scorecardView(data, 'value');
+  assert.match(buildScorecardTsv(value), /2025 Exports \(USD\)/);
+  assert.match(buildScorecardTsv(value), /\$999/);
+
+  const volume = scorecardView(data, 'volume');
+  const tsv = buildScorecardTsv(volume);
+  assert.match(tsv, /Top 10 U\.S\. Export Destinations by Volume \(2025\)/);
+  assert.match(tsv, /2025 Exports \(lbs\)/);
+  assert.match(tsv, /Canada\t2,000 lbs/);
+  assert.match(tsv, /Total 2025 U\.S\. Exports:\t2,500 lbs/);
+  assert.match(buildScorecardCsv(volume).split('\n')[0], /2024_LBS,2025_LBS,.*YTD_2026_LBS/);
+
+  // No volume view: the volume measure falls back to value
+  const { volume: _, ...noVolume } = data;
+  assert.equal(scorecardView(noVolume, 'volume').measure, 'value');
+});
