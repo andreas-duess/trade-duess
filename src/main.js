@@ -15,6 +15,7 @@ import {
   scorecardView,
 } from './engine/formatters.js';
 import { renderTrendChartSvg, renderWhitespaceSvg } from './engine/charts.js';
+import { shortName, commodityPath, commodityFactsHtml, commodityLinksHtml } from './engine/facts.js';
 
 const ARROW_RIGHT = `<svg class="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>`;
 const CHEVRON_DOWN = `<svg class="hero-qa-chev" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>`;
@@ -28,7 +29,7 @@ const HERO_FAQS = [
   },
   {
     q: 'How do I share a commodity view with my board or team?',
-    a: 'Every commodity, country filter, and tab updates the page URL automatically, so you can send a direct link such as trade.duess.com/?commodity=rice. Use "Copy table for PowerPoint / UES" to paste clean formatted columns straight into slides, Excel, or Word.',
+    a: 'Every commodity, country filter, and tab updates the page URL automatically, so you can send a direct link such as trade.duess.com/rice/. Use "Copy table for PowerPoint / UES" to paste clean formatted columns straight into slides, Excel, or Word.',
   },
   {
     q: 'Can I add another commodity or HS code?',
@@ -42,6 +43,7 @@ const shardCache = new Map();
 
 const state = {
   commodityId: 'almonds',
+  onHome: true, // the homepage keeps its own URL until a commodity is picked; commodity views live at /<id>/
   tab: 'scorecard', // 'scorecard' | 'whitespace'
   destinationCode: '', // '' = all destinations
   measure: 'value', // 'value' | 'volume' (volume only where the data has a volume view)
@@ -68,9 +70,12 @@ function esc(str) {
 
 function readUrlState() {
   const params = new URLSearchParams(window.location.search);
-  const c = params.get('commodity');
+  const fromPath = window.location.pathname.match(/^\/([a-z0-9-]+)\/?$/)?.[1];
+  // ?commodity= is the old link format; links sent before Dec 2026 still open the right page
+  const c = COMMODITY_PRESETS.some((p) => p.id === fromPath) ? fromPath : params.get('commodity');
   if (c && COMMODITY_PRESETS.some((p) => p.id === c)) {
     state.commodityId = c;
+    state.onHome = false;
   }
   const t = params.get('tab');
   if (t === 'whitespace' || t === 'scorecard') {
@@ -88,12 +93,16 @@ function hasVolume() {
 
 function syncUrl() {
   const params = new URLSearchParams();
-  params.set('commodity', state.commodityId);
   if (state.tab !== 'scorecard') params.set('tab', state.tab);
   if (state.destinationCode && state.tab === 'scorecard') params.set('dest', state.destinationCode);
   if (state.measure === 'volume' && state.tab === 'scorecard' && (state.loading || hasVolume())) params.set('measure', 'volume');
-  const next = `${window.location.pathname}?${params.toString()}`;
-  window.history.replaceState(null, '', next);
+  const query = params.toString();
+  const next = `${state.onHome ? '/' : commodityPath(state.commodityId)}${query ? `?${query}` : ''}`;
+  if (next !== `${window.location.pathname}${window.location.search}`) window.history.replaceState(null, '', next);
+  const preset = COMMODITY_PRESETS.find((p) => p.id === state.commodityId);
+  document.title = state.onHome
+    ? 'U.S. Ag Export Scorecard & Untapped Markets | Duess Strategies'
+    : `U.S. ${shortName(preset.name)} Exports by Country | Duess Strategies`;
 }
 
 // keepDestination: on first load, keep the ?dest= filter read from a shared link
@@ -663,7 +672,7 @@ function render() {
       <div class="hero-glow" aria-hidden="true"></div>
       <div class="inner">
         <p class="eyebrow"><span class="dash" aria-hidden="true"></span>Free tool for FAS cooperators &amp; USAEDC members</p>
-        <h1>U.S. agricultural export data, <em>ready for your next briefing.</em></h1>
+        <h1>${state.onHome ? 'U.S. agricultural export data' : `U.S. ${esc(shortName(COMMODITY_PRESETS.find((p) => p.id === state.commodityId).name))} exports`}, <em>ready for your next briefing.</em></h1>
         <p class="hero-lead">
           Pick a commodity to get a clean 5-year export scorecard, top destinations, U.S. port breakdown, and a global map showing untapped import markets where competitors currently hold share.<br />
           Zero login, instant load, ready for board decks and UES narratives.
@@ -736,6 +745,10 @@ function render() {
           }
         </div>
 
+        ${!state.onHome && state.data && !state.loading && state.data.id === state.commodityId ? `<section class="facts-section">${commodityFactsHtml(state.data)}</section>` : ''}
+
+        <nav class="facts-section" aria-label="Commodity pages">${commodityLinksHtml(COMMODITY_PRESETS, state.onHome ? null : state.commodityId)}</nav>
+
         <section class="faq-section" aria-labelledby="faq-heading">
           <div class="faq-head">
             <p class="eyebrow"><span class="dash" aria-hidden="true"></span>Common questions</p>
@@ -764,7 +777,7 @@ function render() {
             </details>
             <details class="faq-item">
               <summary>Can I send a direct link to a specific commodity or destination?</summary>
-              <p>Yes. Every commodity, destination country filter, and tab updates the browser URL automatically (such as <code>trade.duess.com/?commodity=almonds</code> or <code>trade.duess.com/?commodity=walnuts&amp;tab=whitespace</code>), so you can send a direct pre-filtered link to your board, staff, or committee members.</p>
+              <p>Yes. Every commodity, destination country filter, and tab updates the browser URL automatically (such as <code>trade.duess.com/almonds/</code> or <code>trade.duess.com/walnuts/?tab=whitespace</code>), so you can send a direct pre-filtered link to your board, staff, or committee members.</p>
             </details>
             <details class="faq-item">
               <summary>Is trade.duess.com free to use and does it require a login?</summary>
@@ -814,6 +827,7 @@ function bindEvents() {
   });
 
   app.querySelector('[data-select="commodity"]')?.addEventListener('change', (e) => {
+    state.onHome = false;
     loadCommodity(e.currentTarget.value);
   });
 

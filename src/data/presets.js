@@ -4,7 +4,7 @@
  * `products` splits a basket into lines: one code each (`code`), or several (`codes`, with
  * `code` as the label shown). What the lines leave out of the basket total is added as an
  * "Other" row by the data job, named by `otherLabel` where set.
- * Each preset can be linked directly via https://trade.duess.com/?commodity=<id>
+ * Each preset has its own page at https://trade.duess.com/<id>/ (written by scripts/build-pages.mjs)
  */
 
 export const COMMODITY_PRESETS = [

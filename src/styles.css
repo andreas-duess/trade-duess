@@ -357,13 +357,16 @@ button, select, input {
   gap: 1rem 1.25rem;
   flex-wrap: wrap;
   flex: 1;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .field-stack {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
-  min-width: 240px;
+  min-width: min(240px, 100%);
+  max-width: 100%;
 }
 
 .field-stack label,
@@ -376,6 +379,7 @@ button, select, input {
 }
 
 .field-stack select {
+  max-width: 100%;
   background: var(--white);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-card);
@@ -431,6 +435,8 @@ button, select, input {
 
 .tab-switcher {
   display: inline-flex;
+  max-width: 100%;
+  overflow-x: auto;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
@@ -1098,6 +1104,58 @@ table.data-table tbody tr.group-start td {
   border-radius: var(--radius-card);
   padding: 2rem clamp(1.25rem, 2.5vw, 2.5rem);
 }
+
+.two-col > * { min-width: 0; }
+
+.facts-section {
+  margin-top: 2.5rem;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: 2rem clamp(1.25rem, 2.5vw, 2.5rem);
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.facts-section h2 {
+  margin: 2rem 0 0.75rem;
+  font-size: 1.35rem;
+  line-height: 1.2;
+}
+
+.facts-section h2:first-child { margin-top: 0; }
+
+.facts-section h3 {
+  margin: 1.25rem 0 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--amber-deep);
+}
+
+.facts-section p {
+  max-width: 72ch;
+  color: var(--ink-soft);
+  line-height: 1.6;
+}
+
+.facts-section table.data-table { margin: 0.75rem 0 1rem; }
+
+.facts-source { font-size: var(--t-sm); color: var(--ink-mute) !important; }
+
+.commodity-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.commodity-links a { color: var(--ink); }
+
+.commodity-links [aria-current] { font-weight: 600; }
 
 .faq-head {
   margin-bottom: 1.25rem;
