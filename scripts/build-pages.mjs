@@ -56,10 +56,13 @@ for (const c of index.commodities) {
   const faqs = commodityFaqs(data);
   const s = data.summary;
   const title = `U.S. ${short} Exports by Country (${data.latestYear}) | Duess Strategies`;
-  const description =
+  // Kept under 160 characters (Google cuts longer ones); the tail drops when a long name would push past it
+  const lead =
     `U.S. ${short.toLowerCase()} exports were ${formatMoney(s.totalLatest)} in ${data.latestYear}` +
-    (s.topDestination ? `, with ${s.topDestination} the largest market` : '') +
-    `. Five-year trend, top destinations, ports and untapped import markets from Census and UN ComTrade data. Free, no login.`;
+    (s.topDestination ? `; ${s.topDestination} was the largest market.` : '.');
+  const description = [' Five-year trend, top markets, ports and untapped import markets. Free, no login.', ' Five-year trend, top markets and untapped import markets.', '']
+    .map((tail) => lead + tail)
+    .find((d) => d.length <= 160) ?? lead;
   const jsonLd = {
     '@context': 'https://schema.org',
     '@graph': [
